@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { runFormatMenuAction, useDocumentStyleStore, useFindStore } from "@/features/editor";
 import { importMarkdownFiles, requestExport } from "@/features/export";
 import { useLibraryStore, usePaletteStore } from "@/features/library";
+import { zoomPagedView } from "@/features/pages";
 import { DIM_MODES, useSettingsStore } from "@/stores/settings-store";
 import { useViewStore } from "@/stores/view-store";
 import { syncMenuChecks } from "./use-menu-checks";
@@ -60,6 +61,18 @@ function runMenuAction(action: string) {
       break;
     case "paged":
       settings.update({ pagedView: !settings.pagedView });
+      break;
+    case "zoom-in":
+      zoomPagedView("in");
+      break;
+    case "zoom-out":
+      zoomPagedView("out");
+      break;
+    case "zoom-actual":
+      zoomPagedView("actual");
+      break;
+    case "zoom-fit":
+      zoomPagedView("fit");
       break;
     case "typewriter":
       settings.update({ typewriterMode: !settings.typewriterMode });

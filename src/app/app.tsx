@@ -10,6 +10,7 @@ import {
   PageCountsDialog,
   PagedView,
   usePageCount,
+  ZoomStatus,
 } from "@/features/pages";
 import { SettingsView } from "@/features/settings";
 import {
@@ -140,6 +141,7 @@ export function App() {
         <div className="ml-auto flex items-center">
           <PageCountStatus />
           <WordCountStatus />
+          <ZoomStatus />
         </div>
       </footer>
 
