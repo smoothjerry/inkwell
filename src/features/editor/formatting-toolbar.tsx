@@ -2,6 +2,7 @@ import { type Editor, useEditorState } from "@tiptap/react";
 import {
   Baseline,
   Bold,
+  ChevronUp,
   Highlighter,
   Italic,
   Link,
@@ -34,6 +35,8 @@ import { getToolbarState, TOOLBAR_GROUPS, type ToolbarGroup } from "./toolbar-st
 
 /** Width kept for the ⋯ button, with its gap, in px. */
 const OVERFLOW_BUTTON_WIDTH = 36;
+/** Width kept for the hide button at the right edge, in px. */
+const HIDE_BUTTON_WIDTH = 32;
 
 type FormattingToolbarProps = {
   editor: Editor;
@@ -101,7 +104,8 @@ export function FormattingToolbar({ editor }: FormattingToolbarProps) {
       const available =
         toolbar.clientWidth -
         Number.parseFloat(style.paddingLeft) -
-        Number.parseFloat(style.paddingRight);
+        Number.parseFloat(style.paddingRight) -
+        HIDE_BUTTON_WIDTH;
       let used = 0;
       let count = 0;
       for (const [index, width] of widths.entries()) {
@@ -380,8 +384,8 @@ export function FormattingToolbar({ editor }: FormattingToolbarProps) {
           </div>
         );
       })}
-      {hiddenGroups.length > 0 && (
-        <div className="ml-auto flex shrink-0 items-center">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        {hiddenGroups.length > 0 && (
           <ToolbarOverflowMenu
             groups={hiddenGroups}
             state={state}
@@ -391,8 +395,16 @@ export function FormattingToolbar({ editor }: FormattingToolbarProps) {
             isPaged={isPaged}
             onCloseAutoFocus={returnToDocument}
           />
-        </div>
-      )}
+        )}
+        <ToolbarButton
+          label="Hide Toolbar (⌥⌘T)"
+          Icon={ChevronUp}
+          onClick={() => {
+            useSettingsStore.getState().update({ showToolbar: false });
+            editor.commands.focus();
+          }}
+        />
+      </div>
     </div>
   );
 }
