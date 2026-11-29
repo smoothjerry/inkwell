@@ -177,8 +177,11 @@
  * A window narrower than a sheet scales the sheets down with a transform, so
  * the text wraps exactly as the engine measured it. paged-view.tsx sets
  * --page-scale, and --page-shrink to take back the space the transform frees.
+ * The space above the first sheet scales too, so the title above it, which
+ * the transform also enlarges, stays clear of the toolbar.
  */
 .editor-column[data-paged][data-scaled] {
+  margin-top: calc(5rem * var(--page-scale));
   margin-right: 0;
   margin-bottom: calc(40vh - var(--page-shrink, 0px));
   margin-left: calc((100% - var(--page-width) - 2px) / 2);
