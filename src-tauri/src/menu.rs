@@ -96,6 +96,7 @@ pub struct MenuChecks {
     sidebar: CheckMenuItem<Wry>,
     zen: CheckMenuItem<Wry>,
     toolbar: CheckMenuItem<Wry>,
+    status_bar: CheckMenuItem<Wry>,
     paged: CheckMenuItem<Wry>,
     typewriter: CheckMenuItem<Wry>,
     dim_off: CheckMenuItem<Wry>,
@@ -110,6 +111,7 @@ pub struct MenuCheckState {
     sidebar: bool,
     zen: bool,
     toolbar: bool,
+    status_bar: bool,
     paged: bool,
     typewriter: bool,
     /// "off", "sentence" or "paragraph".
@@ -123,6 +125,7 @@ pub fn set_menu_checks(checks: State<'_, MenuChecks>, state: MenuCheckState) -> 
         (&checks.sidebar, state.sidebar),
         (&checks.zen, state.zen),
         (&checks.toolbar, state.toolbar),
+        (&checks.status_bar, state.status_bar),
         (&checks.paged, state.paged),
         (&checks.typewriter, state.typewriter),
         (&checks.dim_off, state.dim_mode == "off"),
@@ -191,6 +194,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let sidebar = check("sidebar", "Show Sidebar", Some("CmdOrCtrl+Backslash"))?;
     let zen = check("zen", "Zen Mode", Some("CmdOrCtrl+Shift+F"))?;
     let toolbar = check("toolbar", "Show Toolbar", Some("CmdOrCtrl+Alt+T"))?;
+    let status_bar = check("status-bar", "Show Status Bar", Some("CmdOrCtrl+Slash"))?;
     let paged = check("paged", "Paged View", Some("CmdOrCtrl+Shift+P"))?;
     let typewriter = check(
         "typewriter",
@@ -230,6 +234,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &palette_separator,
             &sidebar,
             &toolbar,
+            &status_bar,
             &paged,
             &zen,
             &typewriter,
@@ -246,6 +251,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &stats,
             &sidebar,
             &toolbar,
+            &status_bar,
             &paged,
             &zen,
             &typewriter,
@@ -300,6 +306,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         sidebar,
         zen,
         toolbar,
+        status_bar,
         paged,
         typewriter,
         dim_off,

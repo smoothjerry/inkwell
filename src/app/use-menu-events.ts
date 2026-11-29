@@ -59,6 +59,9 @@ function runMenuAction(action: string) {
     case "toolbar":
       settings.update({ showToolbar: !settings.showToolbar });
       break;
+    case "status-bar":
+      settings.update({ showStatusBar: !settings.showStatusBar });
+      break;
     case "paged":
       settings.update({ pagedView: !settings.pagedView });
       break;

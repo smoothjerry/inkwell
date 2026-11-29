@@ -3,6 +3,8 @@ import {
   ContextMenu,
   ContextMenuCheckboxItem,
   ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { STATUS_ITEMS, type StatusItem, useSettingsStore } from "@/stores/settings-store";
@@ -23,7 +25,8 @@ type StatusBarMenuProps = {
 
 /**
  * The status bar's context menu (DESIGN_SPEC §7.1): a check item for each of
- * its items. The menu stays open, so several can be changed at once.
+ * its items, and Hide Status Bar. The check items keep the menu open, so
+ * several can be changed at once.
  */
 export function StatusBarMenu({ children }: StatusBarMenuProps) {
   const hidden = useSettingsStore((state) => state.hiddenStatusItems);
@@ -49,6 +52,10 @@ export function StatusBarMenu({ children }: StatusBarMenuProps) {
             {LABELS[item]}
           </ContextMenuCheckboxItem>
         ))}
+        <ContextMenuSeparator />
+        <ContextMenuItem onSelect={() => update({ showStatusBar: false })}>
+          Hide Status Bar
+        </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
   );
