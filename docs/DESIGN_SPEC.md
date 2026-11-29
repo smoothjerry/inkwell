@@ -365,7 +365,7 @@ First launch: a 2-step modal — (1) pick weekly goal (presets), optional daily 
 
 **Page counts.**
 - The status bar shows the current book's count in its format, for example `≈ 312 pages`, and the open chapter's page range, for example `pp. 41–52`. Outside a book it shows the document's own count in the default format.
-- **Page Counts…** (book context menu and command palette) opens a dialog listing the book and the open chapter in every format, so formats can be compared.
+- **Page Counts…** (book context menu, command palette, and a click on the status bar count) opens a dialog listing the book and the open chapter in every format, so formats can be compared.
 - Counts are estimates and always shown with ≈. A tooltip says why: front matter, chapter openings, hyphenation, and the typesetter's choices all change a printed book's length.
 
 **Pagination engine.** One engine, in `src/features/pages/`, serves both the counts and the paged view (§7.10), so a count always matches the pages on screen.
