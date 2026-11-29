@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { requestPageCounts } from "./page-count-commands";
 import { usePageCountStore } from "./page-count-store";
 
 /** "pp. 41–52", or "p. 7" for a one-page chapter. */
@@ -8,7 +10,7 @@ function pagesLabel(first: number, last: number): string {
 /**
  * Status-bar page count (DESIGN_SPEC §7.9): the book's count and the open
  * chapter's range, or a document's own count outside a book. Always an
- * estimate; the tooltip says why.
+ * estimate; the tooltip says why. A click opens Page Counts to compare formats.
  */
 export function PageCountStatus() {
   const status = usePageCountStore((state) => state.status);
@@ -23,13 +25,21 @@ export function PageCountStatus() {
       ? null
       : `Page ${((status.range?.first ?? 1) - 1 + pagedPage.page).toLocaleString()} of ≈ ${status.total.toLocaleString()}`;
   return (
-    <p
-      // A hairline keeps it apart from the word count that follows.
-      className="border-r px-1.5 pr-2.5 font-mono text-[12px] text-muted-foreground tabular-nums"
-      title={`Estimated for ${status.formatName}. Front matter, chapter openings, hyphenation, and a typesetter's choices all change a printed book's length.`}
-    >
-      {pageLabel ??
-        (status.range ? `${pages} · ${pagesLabel(status.range.first, status.range.last)}` : pages)}
-    </p>
+    // A hairline keeps it apart from the word count that follows.
+    <div className="border-r pr-1">
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-haspopup="dialog"
+        title={`Estimated for ${status.formatName}. Front matter, chapter openings, hyphenation, and a typesetter's choices all change a printed book's length. Click to compare formats.`}
+        className="h-6 px-1.5 font-mono font-normal text-[12px] text-muted-foreground tabular-nums"
+        onClick={requestPageCounts}
+      >
+        {pageLabel ??
+          (status.range
+            ? `${pages} · ${pagesLabel(status.range.first, status.range.last)}`
+            : pages)}
+      </Button>
+    </div>
   );
 }

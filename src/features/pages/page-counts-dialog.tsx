@@ -7,11 +7,21 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { BOOK_FORMATS, type BookFormatId } from "@/domain/book-formats";
+import { useActiveEditorStore } from "@/features/editor";
 import { useLibraryStore } from "@/features/library";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useViewStore } from "@/stores/view-store";
 import type { PageCount } from "./count-pages";
 import { pageCountScope } from "./page-count-scope";
+
+/** On closing, typing goes on in the document, wherever the dialog was opened from. */
+function returnToDocument(event: Event) {
+  const editor = useActiveEditorStore.getState().editor;
+  if (editor && !editor.isDestroyed) {
+    event.preventDefault();
+    editor.view.focus();
+  }
+}
 
 /**
  * Book ▸ Page Counts… and the palette's Page Counts… (DESIGN_SPEC §7.9): the
@@ -56,7 +66,7 @@ export function PageCountsDialog() {
 
   return (
     <Dialog open={scope !== null} onOpenChange={(open) => !open && setTarget(null)}>
-      <DialogContent className="max-w-md text-[13px]">
+      <DialogContent className="max-w-md text-[13px]" onCloseAutoFocus={returnToDocument}>
         <DialogHeader>
           <DialogTitle>Page Counts: {scope?.title}</DialogTitle>
           <DialogDescription>
