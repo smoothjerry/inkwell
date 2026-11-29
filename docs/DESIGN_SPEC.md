@@ -2,7 +2,7 @@
 
 > **Working name:** "Inkwell" is a placeholder. Find/replace `Inkwell` / `inkwell` before the first commit if you rename it.
 > **Audience:** This document is the build brief for an AI coding session (Fable). It is prescriptive where decisions were made and marks open items explicitly.
-> **Status:** Draft v1.4 · 2026-11-24 (pagination technique recorded in §7.9). M0–M9 are built. v1.4 adds an in-app notice when a newer build of Inkwell has been installed, with Relaunch (§7.12), to be built as M9.6 (§11). v1.3 adds a formatting toolbar, richer formatting, and a bundled font library (§7.11), to be built as M9.5 (§11.2) before M10. v1.2 added books, print formats, page counts, and a paged view (§7.9, §7.10), to be built as M10 (§11.3). v1.1 moved the features that earlier milestones specified but did not deliver into M9 (§11.1), added single-item permanent delete (§7.2), and recorded the focus shortcuts added in M6 (§7.7).
+> **Status:** Draft v1.5 · 2026-11-25. M0–M9 are built. v1.5 adds zoom to the paged view (§7.10), the last row of M10 (§11.3). v1.4 adds an in-app notice when a newer build of Inkwell has been installed, with Relaunch (§7.12), to be built as M9.6 (§11). v1.3 adds a formatting toolbar, richer formatting, and a bundled font library (§7.11), to be built as M9.5 (§11.2) before M10. v1.2 added books, print formats, page counts, and a paged view (§7.9, §7.10), to be built as M10 (§11.3). v1.1 moved the features that earlier milestones specified but did not deliver into M9 (§11.1), added single-item permanent delete (§7.2), and recorded the focus shortcuts added in M6 (§7.7).
 
 ---
 
@@ -384,6 +384,11 @@ First launch: a 2-step modal — (1) pick weekly goal (presets), optional daily 
 - **Editing:** everything works as in pageless: typing, menus, find, autosave, sessions. After an edit, pages are recomputed once typing pauses, starting from the edited page.
 - **Other modes:** zen mode, typewriter scrolling, and dimming work in the paged view.
 - **Accessibility:** gaps and page numbers are hidden from screen readers; the current page number is in the status bar as `Page 41 of ≈ 312`.
+- **Zoom:** the sheets are drawn at a zoom of 50, 75, 100, 125, 150, 175, or 200%, or **Fit Width**, where 100% is 96 CSS px per inch. The default is 125%, which puts book type near the pageless body size. The `pagedZoom` setting persists for the app, not per document.
+  - Controls: View ▸ **Zoom In** (⌘=), **Zoom Out** (⌘−), **Actual Size** (⌘0), and **Fit Width**; a zoom menu in the status bar beside the page number; and trackpad pinch or ⌘-scroll.
+  - Zoom is a transform of the sheets, never a change to their layout, so the line breaks and page breaks stay those of the engine at every zoom.
+  - Zooming keeps the reader's place: the caret's line stays where it is on screen, or, for pinch and ⌘-scroll, the line under the pointer.
+  - A sheet is never drawn wider than the window. When the chosen zoom does not fit, the sheets are scaled down to fit and the status bar shows the zoom in effect.
 
 ### 7.11 Formatting toolbar, rich formatting, and fonts
 
@@ -629,6 +634,7 @@ Build in this order; each row is its own PR. Prototype the pagination engine bef
 | Pagination engine | §7.9 | Given a document and a format, returns page breaks and a count following the §7.9 rules; meets the full-pagination budget in §9; results are cached |
 | Page counts | §7.9 | The status bar shows the book's count and the chapter's page range; the Page Counts dialog lists every format; `defaultBookFormat` is in Settings |
 | Paged view | §7.10 | ⌘⇧P and the View menu toggle sheets in the format's typography with page gaps and page numbers that continue across a book; editing, find, zen, typewriter, and dimming work; the paged-view budgets in §9 are measured and recorded |
+| Paged view zoom | §7.10 | The View menu items and their shortcuts, the status bar menu, and pinch and ⌘-scroll change the zoom and keep the reader's place; `pagedZoom` persists; pages on screen match the engine at every zoom; the paged-view budgets in §9 are measured at 150% and 200% and recorded, and zoom levels that miss the keystroke budget are dropped |
 
 Out of scope for M10: book typography (chapters starting on a right-hand page, drop caps, running heads, front matter) and exporting a book as a print-ready PDF in its format. Both are in §13.
 
