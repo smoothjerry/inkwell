@@ -18,6 +18,12 @@ type PageCountState = {
    * document from 1, and the document's own page count (DESIGN_SPEC §7.10).
    */
   pagedPage: { page: number; count: number } | null;
+  /** In the paged view, the scale the sheets are drawn at: the zoom in effect. */
+  pagedScale: number | null;
 };
 
-export const usePageCountStore = create<PageCountState>(() => ({ status: null, pagedPage: null }));
+export const usePageCountStore = create<PageCountState>(() => ({
+  status: null,
+  pagedPage: null,
+  pagedScale: null,
+}));

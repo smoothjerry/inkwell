@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/react";
 import { useEffect } from "react";
 import { type BookFormat, bookFormatById, textBlockSize } from "@/domain/book-formats";
+import { pagedScale } from "@/domain/paged-zoom";
 import { useActiveEditorStore } from "@/features/editor";
 import { useLibraryStore } from "@/features/library";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -8,16 +9,27 @@ import { PX_PER_PT } from "./measure-blocks";
 import { pageCountScope } from "./page-count-scope";
 import { usePageCountStore } from "./page-count-store";
 import { createPagedViewPlugin, type PagedLayout, pagedViewKey } from "./paged-view-plugin";
+import { zoomPagedView } from "./paged-zoom";
 import { paginate } from "./paginate";
 
 /**
  * Pages are recomputed once typing has paused this long, in ms. With the
- * re-pagination itself, pages are correct within 500 ms of a pause (DESIGN_SPEC §9).
+ * re-pagination itself, which takes about 100 ms in WebKit with the sheets
+ * zoomed, pages are correct within 500 ms of a pause (DESIGN_SPEC §9).
  */
-const REPAGINATE_DELAY_MS = 400;
+const REPAGINATE_DELAY_MS = 350;
 
 /** Room kept beside a sheet before it is scaled down to fit, in px. */
 const SIDE_ROOM_PX = 48;
+
+/** Scroll distance, in px, that ⌘-scroll or a pinch must cover for one zoom step. */
+const WHEEL_STEP_PX = 40;
+
+/** How far a WebKit pinch must scale, from the last step, for the next one. */
+const PINCH_STEP = 1.2;
+
+/** WebKit's pinch events (`gesturechange`), which the DOM types leave out. */
+type GestureEvent = Event & { scale: number; clientX: number; clientY: number };
 
 /** CSS variables the paged view sets, so it can remove them again. */
 const COLUMN_VARIABLES = [
@@ -79,30 +91,108 @@ function attachPagedView(editor: Editor, format: BookFormat, firstPage: number):
   const pageWidth = format.trim.width * PX_PER_PT;
   const textHeight = block.height * PX_PER_PT;
 
-  // Narrow windows show the sheets scaled down rather than cut off. A
-  // transform, not CSS zoom: zoom would re-wrap the text, and pages on screen
-  // must match the engine's, measured at full size. A transform leaves layout
-  // as it is, so the space below the scaled column is taken back with
-  // --page-shrink. The width is first read before the typography changes,
-  // while layout is still valid.
-  const fitToWidth = () => {
+  // The sheets are drawn at the zoom, or scaled down to fit a narrow window
+  // (DESIGN_SPEC §7.10). A transform, not CSS zoom: zoom would re-wrap the
+  // text, and pages on screen must match the engine's, measured at full
+  // size. A transform leaves layout as it is, so the space it adds or takes
+  // below the column is made up with --page-shrink. The width is first read
+  // before the typography changes, while layout is still valid.
+  const applyScale = () => {
     if (!column || !scroller) {
       return;
     }
-    const scale = Math.min(1, (scroller.clientWidth - SIDE_ROOM_PX) / (pageWidth + 2));
-    if (scale < 1) {
+    const fitScale = (scroller.clientWidth - SIDE_ROOM_PX) / (pageWidth + 2);
+    const scale = pagedScale(useSettingsStore.getState().pagedZoom, fitScale);
+    column.style.setProperty("--page-scale", String(scale));
+    if (scale !== 1) {
       column.dataset.scaled = "true";
-      column.style.setProperty("--page-scale", String(Math.max(scale, 0.3)));
       if (isStarted) {
         column.style.setProperty("--page-shrink", `${(1 - scale) * column.offsetHeight}px`);
       }
     } else if (column.dataset.scaled) {
       delete column.dataset.scaled;
     }
+    usePageCountStore.setState({ pagedScale: scale });
+  };
+
+  // Where a pinch or ⌘-scroll happened, so the zoom keeps that line still.
+  let zoomPoint: { x: number; y: number } | null = null;
+
+  /**
+   * Applies a new zoom while keeping the reader's place: the line under the
+   * pointer for a pinch or ⌘-scroll, else the caret's line if it is in view,
+   * else the line in the middle of the window, stays where it is on screen.
+   */
+  const rescale = () => {
+    if (!scroller) {
+      applyScale();
+      return;
+    }
+    const { view } = editor;
+    const bounds = scroller.getBoundingClientRect();
+    const head = view.state.selection.head;
+    const caretTop = view.coordsAtPos(head).top;
+    const point = zoomPoint ?? {
+      x: bounds.left + bounds.width / 2,
+      y: bounds.top + bounds.height / 2,
+    };
+    const pos =
+      zoomPoint === null && caretTop >= bounds.top && caretTop <= bounds.bottom
+        ? head
+        : (view.posAtCoords({ left: point.x, top: point.y })?.pos ?? head);
+    const before = view.coordsAtPos(pos).top;
+    applyScale();
+    scroller.scrollTop += view.coordsAtPos(pos).top - before;
+  };
+
+  const zoomAt = (point: { x: number; y: number }, direction: 1 | -1) => {
+    zoomPoint = point;
+    zoomPagedView(direction === 1 ? "in" : "out");
+    zoomPoint = null;
+  };
+
+  // ⌘-scroll, and a pinch where it arrives as a wheel event with Ctrl
+  // (Chromium). Small steps add up, so a trackpad zooms as a mouse wheel does.
+  let wheelDistance = 0;
+  let isPinching = false;
+  const onWheel = (event: WheelEvent) => {
+    if (!(event.ctrlKey || event.metaKey)) {
+      return;
+    }
+    event.preventDefault();
+    if (isPinching) {
+      return;
+    }
+    wheelDistance += event.deltaY;
+    if (Math.abs(wheelDistance) >= WHEEL_STEP_PX) {
+      const direction = wheelDistance < 0 ? 1 : -1;
+      wheelDistance = 0;
+      zoomAt({ x: event.clientX, y: event.clientY }, direction);
+    }
+  };
+
+  // A pinch in WebKit: gesture events, which also stop the page itself from zooming.
+  let pinchBase = 1;
+  const onGestureStart = (event: Event) => {
+    event.preventDefault();
+    isPinching = true;
+    pinchBase = 1;
+  };
+  const onGestureChange = (event: Event) => {
+    event.preventDefault();
+    const { scale, clientX, clientY } = event as GestureEvent;
+    if (scale / pinchBase >= PINCH_STEP || scale / pinchBase <= 1 / PINCH_STEP) {
+      zoomAt({ x: clientX, y: clientY }, scale > pinchBase ? 1 : -1);
+      pinchBase = scale;
+    }
+  };
+  const onGestureEnd = (event: Event) => {
+    event.preventDefault();
+    isPinching = false;
   };
 
   const applyTypography = () => {
-    fitToWidth();
+    applyScale();
     dom.classList.add("book-text");
     dom.style.setProperty("--book-font-size", `${format.fontSize * PX_PER_PT}px`);
     dom.style.setProperty("--book-line-height", `${format.lineHeight * PX_PER_PT}px`);
@@ -115,7 +205,7 @@ function attachPagedView(editor: Editor, format: BookFormat, firstPage: number):
       column.style.setProperty("--page-side", `${format.margins.sides * PX_PER_PT}px`);
     }
   };
-  const observer = new ResizeObserver(fitToWidth);
+  const observer = new ResizeObserver(applyScale);
 
   let run = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -160,6 +250,7 @@ function attachPagedView(editor: Editor, format: BookFormat, firstPage: number):
 
   // The last step: once the new typography has been laid out and drawn.
   let isStarted = false;
+  let stopWatchingZoom = () => {};
   const start = () => {
     isStarted = true;
     editor.registerPlugin(createPagedViewPlugin());
@@ -172,6 +263,15 @@ function attachPagedView(editor: Editor, format: BookFormat, firstPage: number):
     }
     editor.on("update", schedule);
     editor.on("selectionUpdate", showCaretPage);
+    stopWatchingZoom = useSettingsStore.subscribe((state, previous) => {
+      if (state.pagedZoom !== previous.pagedZoom) {
+        rescale();
+      }
+    });
+    scroller?.addEventListener("wheel", onWheel, { passive: false });
+    scroller?.addEventListener("gesturestart", onGestureStart);
+    scroller?.addEventListener("gesturechange", onGestureChange);
+    scroller?.addEventListener("gestureend", onGestureEnd);
     void repaginate();
   };
   const cancelSteps = afterNextFrame(() => {
@@ -188,6 +288,11 @@ function attachPagedView(editor: Editor, format: BookFormat, firstPage: number):
     observer.disconnect();
     editor.off("update", schedule);
     editor.off("selectionUpdate", showCaretPage);
+    stopWatchingZoom();
+    scroller?.removeEventListener("wheel", onWheel);
+    scroller?.removeEventListener("gesturestart", onGestureStart);
+    scroller?.removeEventListener("gesturechange", onGestureChange);
+    scroller?.removeEventListener("gestureend", onGestureEnd);
     if (isStarted && !editor.isDestroyed) {
       editor.unregisterPlugin(pagedViewKey);
     }
@@ -202,7 +307,7 @@ function attachPagedView(editor: Editor, format: BookFormat, firstPage: number):
         column.style.removeProperty(name);
       }
     }
-    usePageCountStore.setState({ pagedPage: null });
+    usePageCountStore.setState({ pagedPage: null, pagedScale: null });
   };
 }
 

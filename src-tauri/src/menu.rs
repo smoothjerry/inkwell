@@ -212,6 +212,12 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &item("dim-cycle", "Next Mode", Some("CmdOrCtrl+Shift+D"))?,
         ],
     )?;
+    // Zoom applies to the paged view's sheets (DESIGN_SPEC §7.10).
+    let zoom_separator = PredefinedMenuItem::separator(app)?;
+    let zoom_in = item("zoom-in", "Zoom In", Some("CmdOrCtrl+Equal"))?;
+    let zoom_out = item("zoom-out", "Zoom Out", Some("CmdOrCtrl+Minus"))?;
+    let zoom_actual = item("zoom-actual", "Actual Size", Some("CmdOrCtrl+Digit0"))?;
+    let zoom_fit = item("zoom-fit", "Fit Width", None)?;
     let palette_separator = PredefinedMenuItem::separator(app)?;
     let view_separator = PredefinedMenuItem::separator(app)?;
     add_to_submenu(
@@ -228,6 +234,11 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &zen,
             &typewriter,
             &dimming,
+            &zoom_separator,
+            &zoom_in,
+            &zoom_out,
+            &zoom_actual,
+            &zoom_fit,
             &view_separator,
         ],
         &[
@@ -239,6 +250,10 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &zen,
             &typewriter,
             &dimming,
+            &zoom_in,
+            &zoom_out,
+            &zoom_actual,
+            &zoom_fit,
         ],
     )?;
 

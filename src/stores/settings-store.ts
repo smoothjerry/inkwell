@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { type BookFormatId, DEFAULT_BOOK_FORMAT_ID, isBookFormatId } from "@/domain/book-formats";
 import { DEFAULT_FONT_ID, type FontId, toFontId } from "@/domain/fonts";
 import { LIBRARY_SORTS, type LibrarySort } from "@/domain/library-sort";
+import { DEFAULT_PAGED_ZOOM, isPagedZoom, type PagedZoom } from "@/domain/paged-zoom";
 import { getSettings, setSetting } from "@/lib/db";
 
 export const THEMES = ["system", "light", "dark"] as const;
@@ -33,6 +34,8 @@ export type Settings = {
   defaultBookFormat: BookFormatId;
   /** Whether documents are shown as pages of their print format (⌘⇧P, DESIGN_SPEC §7.10). */
   pagedView: boolean;
+  /** The paged view's zoom, for the whole app (DESIGN_SPEC §7.10). */
+  pagedZoom: PagedZoom;
   /** Whether the formatting toolbar is shown above the document (⌘⌥T). */
   showToolbar: boolean;
   /** Keep the caret line near the middle of the window while writing. */
@@ -63,6 +66,7 @@ const DEFAULTS: Settings = {
   defaultBookFormat: DEFAULT_BOOK_FORMAT_ID,
   showToolbar: true,
   pagedView: false,
+  pagedZoom: DEFAULT_PAGED_ZOOM,
   typewriterMode: false,
   dimMode: "off",
   celebrations: true,
@@ -88,6 +92,7 @@ const VALIDATORS: { [Key in keyof Settings]: (value: unknown) => boolean } = {
   defaultBookFormat: isBookFormatId,
   showToolbar: (value) => typeof value === "boolean",
   pagedView: (value) => typeof value === "boolean",
+  pagedZoom: isPagedZoom,
   typewriterMode: (value) => typeof value === "boolean",
   dimMode: (value) => DIM_MODES.includes(value as DimMode),
   celebrations: (value) => typeof value === "boolean",

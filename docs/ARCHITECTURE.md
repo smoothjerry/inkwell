@@ -198,8 +198,11 @@ M10 (DESIGN_SPEC §7.9, §7.10) is being built: print formats, books, the pagina
 - **Paged view** (DESIGN_SPEC §7.10). View ▸ Paged View (⇧⌘P), the palette, or the `pagedView` setting turns it on. `PagedView` (lazy, with the engine) renders nothing: it takes the open editor from `useActiveEditorStore` in the editor feature, so the editor never imports the pages feature, and turns it into pages of the document's format (its book's, or the default).
   - The editor gets the `book-text` typography and the column becomes the sheet (`data-paged` on `.editor-column`). `editor.css` scopes its own block spacing to `.editor-prose:not(.book-text)`, so on screen blocks measure as in the engine's box.
   - `paged-view-plugin.ts` draws each page break as a ProseMirror widget decoration at the engine's break position: the rest of the page, the bottom margin with the page number, the space between sheets, and the next top margin. Page numbers continue from the book's earlier chapters. Gaps are not text: copying leaves them out, screen readers skip them, and the plugin steps the caret over them with ←/→, since browsers stop at a non-editable element inside a paragraph.
-  - Typing maps the gaps; pages are recomputed 400 ms after typing pauses, never on a keystroke. The status bar shows `Page 8 of ≈ 17` for the caret.
-  - Switching on is split across frames (typography, then the plugin and the first pagination) so no task runs over 50 ms. Narrow windows scale the sheets with a transform, not CSS `zoom`, which would re-wrap the text.
+  - Typing maps the gaps; pages are recomputed 350 ms after typing pauses, never on a keystroke. The status bar shows `Page 8 of ≈ 17` for the caret.
+  - Switching on is split across frames (typography, then the plugin and the first pagination) so no task runs over 50 ms.
+  - **Zoom** (`pagedZoom`, default 125%). The sheets are drawn at `pagedScale(zoom, fitScale)` from `src/domain/paged-zoom.ts` (pure, tested): the zoom, or the scale that fits the window's width when the zoom does not fit or is Fit Width. The scale is a CSS transform of the column, not CSS `zoom`, which would re-wrap the text; `--page-shrink`, `(1 − scale) × height`, makes up the layout space the transform adds or takes below the sheets.
+  - When the setting changes, `rescale` keeps the reader's place: the line under the pointer for a pinch or ⌘-scroll, else the caret's line if it is in view, else the middle of the window, stays where it is on screen. ⌘-scroll and Chromium's pinch arrive as wheel events with ⌘ or Ctrl; WebKit's pinch arrives as gesture events, which are also cancelled so the page itself does not zoom.
+  - `zoomPagedView` (light, in the pages index) runs View ▸ Zoom In, Zoom Out, Actual Size, and Fit Width; In and Out step from the zoom in effect (`pagedScale` in the page count store). `ZoomStatus` shows that zoom at the right of the status bar, with a menu of the levels.
   - Inside a paragraph a gap is a full-width inline block, so the line before it wraps like any other and justified text stays justified. While the view is on, the toolbar's font and size pickers are disabled: the book format sets the type.
 
 ## Performance budgets
@@ -218,6 +221,17 @@ Measured on 2026-11-19 on an Apple Silicon Mac (macOS 26.6), release build unles
 Not measured: the Windows cold start, because no Windows machine was available, and the sidebar above 500 items. The library has not reached that size, so it is not virtualized yet (§9).
 
 ### Paged view (M10)
+
+Zoom, measured on 2026-11-28 in Safari (WebKit) with the same document, the window 1,324 px wide so 200% fits, and re-pagination 350 ms after a pause:
+
+| Zoom | Pages vs engine | Keystroke → paint (median, p90, worst) |
+|---|---|---|
+| 125% | within 0.34 px | 8, 9, 28 ms |
+| 150% | within 0.34 px | 8, 9, 23 ms |
+| 200% | within 0.34 px | 9, 11, 20 ms |
+| Pageless | | 6, 9, 14 ms |
+
+First paged view at 125%: 102–112 ms, longest task 28–41 ms (one earlier run had a 70 ms task, which two later runs did not repeat). Pages correct 447 ms after a pause; at 400 ms they took 490–504 ms, since re-pagination takes about 100 ms in WebKit with the sheets zoomed, so the wait is now 350 ms. Every zoom level is kept: the median and p90 are within budget at each, and the slow keystrokes are one in 25 at every zoom. In Chromium, 200% measured 7.6, 8.6, and 9.3 ms, and pages matched within 0.02 px at every level.
 
 Measured on 2026-11-25 on the same Mac: a 50k-word document (paragraphs of 40–140 words, a heading every 25 blocks) in trade 6 × 9, 120 pages, dev build with the database stubbed. Safari runs the same WebKit as the app.
 
