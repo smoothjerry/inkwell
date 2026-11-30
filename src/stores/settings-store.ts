@@ -49,6 +49,8 @@ export type Settings = {
   pagedZoom: PagedZoom;
   /** Whether the formatting toolbar is shown above the document (⌘⌥T). */
   showToolbar: boolean;
+  /** Whether the status bar is shown (⌘/, DESIGN_SPEC §7.1). */
+  showStatusBar: boolean;
   /** Status bar items turned off from the bar's menu (DESIGN_SPEC §7.1). */
   hiddenStatusItems: StatusItem[];
   /** Keep the caret line near the middle of the window while writing. */
@@ -80,6 +82,7 @@ const DEFAULTS: Settings = {
   showToolbar: true,
   pagedView: false,
   pagedZoom: DEFAULT_PAGED_ZOOM,
+  showStatusBar: true,
   hiddenStatusItems: [],
   typewriterMode: false,
   dimMode: "off",
@@ -107,6 +110,7 @@ const VALIDATORS: { [Key in keyof Settings]: (value: unknown) => boolean } = {
   showToolbar: (value) => typeof value === "boolean",
   pagedView: (value) => typeof value === "boolean",
   pagedZoom: isPagedZoom,
+  showStatusBar: (value) => typeof value === "boolean",
   hiddenStatusItems: (value) =>
     Array.isArray(value) && value.every((item) => STATUS_ITEMS.includes(item as StatusItem)),
   typewriterMode: (value) => typeof value === "boolean",

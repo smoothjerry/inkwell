@@ -8,6 +8,7 @@ import {
   Monitor,
   Moon,
   MoveVertical,
+  PanelBottom,
   PanelTop,
   Settings,
   Sun,
@@ -92,6 +93,13 @@ export const COMMANDS: Command[] = [
     keywords: "formatting format bar show hide",
     Icon: PanelTop,
     run: () => settings().update({ showToolbar: !settings().showToolbar }),
+  },
+  {
+    id: "toggle-status-bar",
+    title: "Toggle Status Bar",
+    keywords: "status bar word count streak goal show hide",
+    Icon: PanelBottom,
+    run: () => settings().update({ showStatusBar: !settings().showStatusBar }),
   },
   {
     id: "toggle-paged-view",

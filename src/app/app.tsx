@@ -50,6 +50,7 @@ export function App() {
   const isZen = useViewStore((state) => state.isZen);
   const isPaged = useSettingsStore((state) => state.pagedView);
   const isSidebarCollapsed = useSettingsStore((state) => state.sidebarCollapsed);
+  const showStatusBar = useSettingsStore((state) => state.showStatusBar);
   const hiddenStatusItems = useSettingsStore((state) => state.hiddenStatusItems);
   const shows = (item: StatusItem) => !hiddenStatusItems.includes(item);
   const savedSidebarWidth = useSettingsStore((state) => state.sidebarWidth);
@@ -92,9 +93,16 @@ export function App() {
         "grid h-full",
         isZen
           ? "grid-cols-1 grid-rows-1"
-          : isSidebarCollapsed
-            ? "grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_var(--status-bar-height)]"
-            : "grid-cols-[var(--sidebar-width)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_var(--status-bar-height)]",
+          : [
+              isSidebarCollapsed
+                ? "grid-cols-[minmax(0,1fr)]"
+                : "grid-cols-[var(--sidebar-width)_minmax(0,1fr)]",
+              // The status bar's row closes to slide it out (DESIGN_SPEC §7.1).
+              showStatusBar
+                ? "grid-rows-[minmax(0,1fr)_var(--status-bar-height)]"
+                : "grid-rows-[minmax(0,1fr)_0px]",
+              "transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none",
+            ],
       )}
       style={shellStyle}
     >
@@ -134,8 +142,10 @@ export function App() {
 
       <StatusBarMenu>
         <footer
+          inert={!isZen && !showStatusBar}
           className={cn(
-            "flex items-center gap-1 border-t bg-background px-2",
+            // Its own height, so a closing row slides it below the window's edge.
+            "flex h-(--status-bar-height) items-center gap-1 self-start border-t bg-background px-2",
             isZen ? "zen-edge zen-edge-bottom" : !isSidebarCollapsed && "col-span-2",
           )}
         >
