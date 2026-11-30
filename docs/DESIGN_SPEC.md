@@ -2,7 +2,7 @@
 
 > **Working name:** "Inkwell" is a placeholder. Find/replace `Inkwell` / `inkwell` before the first commit if you rename it.
 > **Audience:** This document is the build brief for an AI coding session (Fable). It is prescriptive where decisions were made and marks open items explicitly.
-> **Status:** Draft v1.5 · 2026-11-25. M0–M9 are built. v1.5 adds zoom to the paged view (§7.10), the last row of M10 (§11.3). v1.4 adds an in-app notice when a newer build of Inkwell has been installed, with Relaunch (§7.12), to be built as M9.6 (§11). v1.3 adds a formatting toolbar, richer formatting, and a bundled font library (§7.11), to be built as M9.5 (§11.2) before M10. v1.2 added books, print formats, page counts, and a paged view (§7.9, §7.10), to be built as M10 (§11.3). v1.1 moved the features that earlier milestones specified but did not deliver into M9 (§11.1), added single-item permanent delete (§7.2), and recorded the focus shortcuts added in M6 (§7.7).
+> **Status:** Draft v1.6 · 2026-11-29. M0–M10 are built. v1.6 adds a hide control and a slide to the formatting toolbar (§7.11), a choice of status bar items, and Show Status Bar (§7.1), to be built as M10.1 (§11). v1.5 adds zoom to the paged view (§7.10), the last row of M10 (§11.3). v1.4 adds an in-app notice when a newer build of Inkwell has been installed, with Relaunch (§7.12), to be built as M9.6 (§11). v1.3 adds a formatting toolbar, richer formatting, and a bundled font library (§7.11), to be built as M9.5 (§11.2) before M10. v1.2 added books, print formats, page counts, and a paged view (§7.9, §7.10), to be built as M10 (§11.3). v1.1 moved the features that earlier milestones specified but did not deliver into M9 (§11.1), added single-item permanent delete (§7.2), and recorded the focus shortcuts added in M6 (§7.7).
 
 ---
 
@@ -198,7 +198,7 @@ CREATE TABLE settings (
 );
 ```
 
-**Settings keys:** `theme` (`system|light|dark`), `weeklyGoal` (default 2500), `dailyTarget` (default null), `weekStartsOn` (default 1), `editorFont` (a font id from §7.11, default `geist`; the font of documents that have not chosen one — from M9.5, older values map `sans` → `geist`, `serif` → `newsreader`, `mono` → `geist-mono`), `editorWidth` (`narrow|medium|wide`), `showToolbar` (bool, default true), `typewriterMode`, `dimMode` (`off|sentence|paragraph`), `celebrations` (bool), `sessionIdleMinutes` (default 10), `pagedView` (bool, default false), `defaultBookFormat` (a format id from §7.9, default `trade-6x9`).
+**Settings keys:** `theme` (`system|light|dark`), `weeklyGoal` (default 2500), `dailyTarget` (default null), `weekStartsOn` (default 1), `editorFont` (a font id from §7.11, default `geist`; the font of documents that have not chosen one — from M9.5, older values map `sans` → `geist`, `serif` → `newsreader`, `mono` → `geist-mono`), `editorWidth` (`narrow|medium|wide`), `showToolbar` (bool, default true), `typewriterMode`, `dimMode` (`off|sentence|paragraph`), `celebrations` (bool), `sessionIdleMinutes` (default 10), `pagedView` (bool, default false), `defaultBookFormat` (a format id from §7.9, default `trade-6x9`), `pagedZoom` (§7.10, default 125), `showStatusBar` (bool, default true), `hiddenStatusItems` (a list of status bar item ids, default empty).
 
 ```sql
 -- 002_books.sql (M10)
@@ -283,7 +283,8 @@ Evaluate after each count update (cheap checks) and on app start. Unlock is idem
 └───────────────────────────────────────────────────────────────────┘
 ```
 - Sidebar: 260 px, collapsible (⌘\), resizable 200–400 px.
-- Status bar: 28 px, always visible except in zen mode (where only a 2 px progress line remains at the bottom edge).
+- Status bar: 28 px, shown unless View ▸ **Show Status Bar** (a check item, ⌘/) is off, and hidden in zen mode (where only a 2 px progress line remains at the bottom edge). The `showStatusBar` setting persists and is on by default. The bar slides out and in like the toolbar (§7.11).
+- Status bar items: Weekly Goal (progress bar), Streak, Today (ring), Page Count, Word Count (with reading time), and Zoom. Right-clicking the bar opens a menu with a check item for each, and **Hide Status Bar**. The `hiddenStatusItems` setting persists the choice; all are shown by default. An item that does not apply, such as Zoom outside the paged view, stays hidden whatever the choice.
 - Native title bar hidden on macOS (`titleBarStyle: Overlay`), with traffic lights over the sidebar.
 
 ### 7.2 Library
@@ -334,6 +335,7 @@ Evaluate after each count update (cheap checks) and on app start. Unlock is idem
 | Find in doc | ⌘F |
 | Paged view | ⌘⇧P |
 | Show toolbar | ⌘⌥T |
+| Show status bar | ⌘/ |
 | Underline / highlight | ⌘U / ⌘⇧H |
 | Align left / centre / right / justify | ⌘{ / ⌘\| / ⌘} / ⌘⌥\| |
 | Indent / outdent | ⌘] / ⌘[ |
@@ -394,6 +396,8 @@ First launch: a 2-step modal — (1) pick weekly goal (presets), optional daily 
 
 **Toolbar.**
 - A 36 px bar between the title bar and the document, in the status bar's style: ghost icon buttons, a hairline bottom border, no fill. View ▸ **Show Toolbar** (a check item) and ⌘⌥T toggle it; the `showToolbar` setting persists, and it is on by default. It is hidden in zen mode and in the Stats and Settings views.
+- A small chevron at the toolbar's right edge hides it. While it is hidden, a slim tab at the top of the editor appears on hover or keyboard focus and shows it again. Both change `showToolbar`, like ⌘⌥T.
+- The toolbar slides in and out over about 150 ms. With the system's reduce-motion setting on, it appears and disappears at once.
 - Groups, left to right: undo and redo · paragraph style (Body, Heading 1–3, Quote, Code) · font · size · bold, italic, underline, strikethrough · text colour, highlight · link · alignment (left, centre, right, justify) · bullet, numbered, and task list · outdent, indent.
 - Buttons show the selection's state (`aria-pressed`). When the selection mixes values, the font and size pickers are blank.
 - When the window is too narrow, the groups that do not fit move into a ⋯ overflow menu, from the right.
@@ -578,6 +582,7 @@ inkwell/
 | M9.5 | **Formatting and fonts** — formatting toolbar, rich formatting, document style, bundled font library. Full list in §11.2 | Every §11.2 item meets its "done when" |
 | M9.6 | **Update notice** — §7.12, one PR; it does not depend on M9.5 and can be built before or after it | A replaced executable is reported on the next window focus; the notice appears once per new build; Relaunch saves pending work and starts the new build; a Rust test covers replaced, unchanged, and missing executables |
 | M10 | **Books and paged view** — books as folders, print formats, page counts, editable paged view. Full list in §11.3 | Every §11.3 item meets its "done when" |
+| M10.1 | **Toolbar and status bar controls** — the toolbar's hide control and slide (§7.11), status bar items, and Show Status Bar (§7.1); three PRs | The chevron, the hover tab, and ⌘⌥T hide and show the toolbar with a slide that reduce-motion turns off; each status bar item can be turned off from the bar's menu and stays off after a restart; ⌘/, View ▸ Show Status Bar, the bar's menu, and the palette hide and show the bar |
 
 ### 11.1 M9 scope
 
