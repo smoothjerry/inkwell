@@ -1,9 +1,11 @@
 import { EditorContent, type JSONContent, useEditor, useEditorState } from "@tiptap/react";
+import { ChevronDown } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { resolveDocumentStyle } from "@/domain/document-style";
 import { fontFamilyCss } from "@/domain/fonts";
 import { countWords } from "@/domain/word-count";
+import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useViewStore } from "@/stores/view-store";
 import { useActiveEditorStore } from "./active-editor-store";
@@ -104,7 +106,7 @@ export function DocumentEditor({ documentId, initialContent, toolbarSlot }: Docu
   useEffect(() => setFormatMenuHandler((action) => runFormatAction(editor, action)), [editor]);
 
   const isFindOpen = useFindStore((state) => state.isOpen);
-  // The toolbar is hidden in zen mode (DESIGN_SPEC §7.11).
+  // The toolbar is hidden in zen mode, and slides away when turned off (DESIGN_SPEC §7.11).
   const showToolbar = useSettingsStore((state) => state.showToolbar);
   const isZen = useViewStore((state) => state.isZen);
 
@@ -122,9 +124,39 @@ export function DocumentEditor({ documentId, initialContent, toolbarSlot }: Docu
   return (
     <>
       {toolbarSlot &&
-        showToolbar &&
         !isZen &&
-        createPortal(<FormattingToolbar editor={editor} />, toolbarSlot)}
+        createPortal(
+          <div className="relative">
+            {/* Stays mounted so it can slide out and in (DESIGN_SPEC §7.11). */}
+            <div
+              inert={!showToolbar}
+              className={cn(
+                "grid transition-[grid-template-rows] duration-150 ease-out motion-reduce:transition-none",
+                showToolbar ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+              )}
+            >
+              <div className="min-h-0 overflow-hidden">
+                <FormattingToolbar editor={editor} />
+              </div>
+            </div>
+            {!showToolbar && (
+              // A slim tab at the top that appears on hover or focus and brings the toolbar back.
+              <div className="group absolute inset-x-0 top-0 z-10 flex h-2 justify-center">
+                <button
+                  type="button"
+                  aria-label="Show Toolbar (⌥⌘T)"
+                  title="Show Toolbar (⌥⌘T)"
+                  className="flex h-4 w-12 items-center justify-center rounded-b-md border border-t-0 bg-background text-muted-foreground opacity-0 outline-none transition-opacity duration-150 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 motion-reduce:transition-none"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => useSettingsStore.getState().update({ showToolbar: true })}
+                >
+                  <ChevronDown className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>,
+          toolbarSlot,
+        )}
       {isFindOpen && <FindBar editor={editor} />}
       <div style={styleCss}>
         <DocumentTitle documentId={documentId} onEnter={() => editor.commands.focus("start")} />
