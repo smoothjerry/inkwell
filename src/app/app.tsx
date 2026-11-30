@@ -23,12 +23,13 @@ import {
 } from "@/features/stats";
 import { closeStaleSessions } from "@/lib/db";
 import { cn } from "@/lib/utils";
-import { useSettingsStore } from "@/stores/settings-store";
+import { type StatusItem, useSettingsStore } from "@/stores/settings-store";
 import { useUpdateStore } from "@/stores/update-store";
 import { useViewStore } from "@/stores/view-store";
 import { runBackup } from "./run-backup";
 import { SidebarNav } from "./sidebar-nav";
 import { SidebarResizer } from "./sidebar-resizer";
+import { StatusBarMenu } from "./status-bar-menu";
 import { UpdateSettings } from "./update-settings";
 import { useCloseFlush } from "./use-close-flush";
 import { useMenuChecks } from "./use-menu-checks";
@@ -49,6 +50,8 @@ export function App() {
   const isZen = useViewStore((state) => state.isZen);
   const isPaged = useSettingsStore((state) => state.pagedView);
   const isSidebarCollapsed = useSettingsStore((state) => state.sidebarCollapsed);
+  const hiddenStatusItems = useSettingsStore((state) => state.hiddenStatusItems);
+  const shows = (item: StatusItem) => !hiddenStatusItems.includes(item);
   const savedSidebarWidth = useSettingsStore((state) => state.sidebarWidth);
   // The width while the edge is being dragged; it is saved when the drag ends.
   const [draftSidebarWidth, setDraftSidebarWidth] = useState<number | null>(null);
@@ -129,21 +132,23 @@ export function App() {
         )}
       </main>
 
-      <footer
-        className={cn(
-          "flex items-center gap-1 border-t bg-background px-2",
-          isZen ? "zen-edge zen-edge-bottom" : !isSidebarCollapsed && "col-span-2",
-        )}
-      >
-        <WeekProgress />
-        <StreakBadge />
-        <TodayRing />
-        <div className="ml-auto flex items-center">
-          <PageCountStatus />
-          <WordCountStatus />
-          <ZoomStatus />
-        </div>
-      </footer>
+      <StatusBarMenu>
+        <footer
+          className={cn(
+            "flex items-center gap-1 border-t bg-background px-2",
+            isZen ? "zen-edge zen-edge-bottom" : !isSidebarCollapsed && "col-span-2",
+          )}
+        >
+          {shows("weeklyGoal") && <WeekProgress />}
+          {shows("streak") && <StreakBadge />}
+          {shows("today") && <TodayRing />}
+          <div className="ml-auto flex items-center">
+            {shows("pageCount") && <PageCountStatus />}
+            {shows("wordCount") && <WordCountStatus />}
+            {shows("zoom") && <ZoomStatus />}
+          </div>
+        </footer>
+      </StatusBarMenu>
 
       {isZen && <ZenProgressLine />}
       <CommandPalette

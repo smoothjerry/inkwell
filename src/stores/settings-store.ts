@@ -15,9 +15,20 @@ export const SIDEBAR_WIDTH_MIN = 200;
 export const SIDEBAR_WIDTH_MAX = 400;
 export const SIDEBAR_WIDTH_DEFAULT = 260;
 
+/** The status bar's items, each of which can be turned off (DESIGN_SPEC §7.1). */
+export const STATUS_ITEMS = [
+  "weeklyGoal",
+  "streak",
+  "today",
+  "pageCount",
+  "wordCount",
+  "zoom",
+] as const;
+
 export type Theme = (typeof THEMES)[number];
 export type EditorWidth = (typeof EDITOR_WIDTHS)[number];
 export type DimMode = (typeof DIM_MODES)[number];
+export type StatusItem = (typeof STATUS_ITEMS)[number];
 
 /** Settings stored in the SQLite `settings` table (DESIGN_SPEC §5). */
 export type Settings = {
@@ -38,6 +49,8 @@ export type Settings = {
   pagedZoom: PagedZoom;
   /** Whether the formatting toolbar is shown above the document (⌘⌥T). */
   showToolbar: boolean;
+  /** Status bar items turned off from the bar's menu (DESIGN_SPEC §7.1). */
+  hiddenStatusItems: StatusItem[];
   /** Keep the caret line near the middle of the window while writing. */
   typewriterMode: boolean;
   /** Fade everything except the current sentence or paragraph. */
@@ -67,6 +80,7 @@ const DEFAULTS: Settings = {
   showToolbar: true,
   pagedView: false,
   pagedZoom: DEFAULT_PAGED_ZOOM,
+  hiddenStatusItems: [],
   typewriterMode: false,
   dimMode: "off",
   celebrations: true,
@@ -93,6 +107,8 @@ const VALIDATORS: { [Key in keyof Settings]: (value: unknown) => boolean } = {
   showToolbar: (value) => typeof value === "boolean",
   pagedView: (value) => typeof value === "boolean",
   pagedZoom: isPagedZoom,
+  hiddenStatusItems: (value) =>
+    Array.isArray(value) && value.every((item) => STATUS_ITEMS.includes(item as StatusItem)),
   typewriterMode: (value) => typeof value === "boolean",
   dimMode: (value) => DIM_MODES.includes(value as DimMode),
   celebrations: (value) => typeof value === "boolean",
